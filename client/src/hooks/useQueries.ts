@@ -463,7 +463,7 @@ export function useDeleteDiscussion(roomId: string) {
 export function useStartFocusSession(roomId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { task: string; duration?: number }) =>
+    mutationFn: async (input: { task: string; duration?: number; date?: string }) =>
       (await api.post(`/rooms/${roomId}/focus`, input)).data,
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: qk.room(roomId) }),
   });
