@@ -5,7 +5,7 @@ import { cn } from "../lib/utils";
 import { DIFFICULTIES, DIFFICULTY_META, TASK_STATUSES } from "../lib/constants";
 import { useReorderTasks, useTasks, useUpdateTask, type ReorderUpdate } from "../hooks/useQueries";
 import { useAuth } from "../context/AuthContext";
-import { Podometer } from "../components/tasks/Podometer";
+
 import type { Difficulty, Task, TaskStatus } from "../types";
 import { Spinner } from "../components/ui/Spinner";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -32,7 +32,6 @@ export function TaskBoard() {
   /* Filters */
   const [query, setQuery] = useState("");
   const [tagFilter, setTagFilter] = useState<string[]>([]);
-  const [podometerTaskId, setPodometerTaskId] = useState<string | null>(null);
   const [difficultyFilter, setDifficultyFilter] = useState<"" | Difficulty>("");
   const [tagPopoverOpen, setTagPopoverOpen] = useState(false);
   const [tagDraft, setTagDraft] = useState<string[]>([]);
@@ -88,11 +87,6 @@ export function TaskBoard() {
     for (const list of map.values()) list.sort((a, b) => a.position - b.position);
     return map;
   }, [filtered]);
-
-  const podometerTask = useMemo(() => {
-    if (podometerTaskId) return tasks.find((t) => t.id === podometerTaskId) ?? null;
-    return tasks.find((t) => t.status === "IN_PROGRESS") ?? null;
-  }, [tasks, podometerTaskId]);
 
   function openCreate(status: TaskStatus = "BACKLOG") {
     setEditingTask(null);
@@ -171,10 +165,7 @@ export function TaskBoard() {
             </Link>
           </div>
           <div className="flex items-center gap-2">
-            <Link to="/podometer" className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-surface-raised px-3 py-2 text-xs font-medium text-ink-muted transition-colors hover:border-accent/40 hover:text-accent-bright">
-              <Clock size={14} /> Podometer
-            </Link>
-            <Button onClick={() => openCreate()} className="shrink-0">
+<Button onClick={() => openCreate()} className="shrink-0">
               <Plus size={16} strokeWidth={2.5} /> New Task
             </Button>
           </div>

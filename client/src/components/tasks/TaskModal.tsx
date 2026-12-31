@@ -376,7 +376,7 @@ export function TaskModal({ open, onClose, task, defaultStatus = "BACKLOG" }: Ta
         </div>
         {isEdit && task && task.actualHours > 0 && (
           <p className="text-[11px] text-ink-faint">
-            Time tracked: <span className="font-mono text-ink">{task.actualHours.toFixed(2)}h</span> (via Podometer)
+            Time tracked: <span className="font-mono text-ink">{task.actualHours.toFixed(2)}h</span>
           </p>
         )}
 

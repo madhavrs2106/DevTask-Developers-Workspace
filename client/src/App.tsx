@@ -18,7 +18,8 @@ import CoLearningRoomsPage from "./pages/CoLearningRoomsPage";
 import CoLearningRoomPage from "./pages/CoLearningRoomPage";
 import { Onboarding } from "./pages/Onboarding";
 import { ResumePage } from "./pages/ResumePage";
-import { PodometerPage } from "./pages/PodometerPage";
+import { ManualTimeTrackingPage } from "./pages/time-tracking/ManualTimeTrackingPage";
+
 import { useAuth } from "./context/AuthContext";
 import { applyAccent } from "./lib/accent";
 
@@ -80,7 +81,7 @@ export default function App() {
           <Route path="profile" element={<Profile />} />
           <Route path="settings" element={<Settings />} />
           <Route path="resume" element={<ResumePage />} />
-          <Route path="podometer" element={<PodometerPage />} />
+          <Route path="time-tracking" element={<ManualTimeTrackingPage />} />
           <Route path="onboarding" element={<Onboarding />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
