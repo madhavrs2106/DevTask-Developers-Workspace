@@ -47,7 +47,6 @@ const addDiscussionSchema = z.object({
 const startFocusSchema = z.object({
   task: z.string().min(1).max(200),
   duration: z.number().int().min(5).max(120).optional(),
-  date: z.string().datetime().optional(),
 });
 
 const ROOM_SELECT = {
@@ -456,7 +455,6 @@ export const startFocusSession = asyncHandler(async (req, res) => {
     data: {
       task: data.task,
       duration: data.duration ?? 25,
-      date: data.date ?? new Date(),
       roomId: id,
       userId: req.user.id,
       endsAt: new Date(Date.now() + (data.duration ?? 25) * 60 * 1000),

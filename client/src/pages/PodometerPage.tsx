@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Clock, Pause, Play, RotateCcw, Save, Timer } from "lucide-react";
 import { useTasks, useUpdateTask } from "../hooks/useQueries";
 import { Button } from "../components/ui/Button";
+import { usePodometer } from "../context/PodometerContext";
 
 function formatFlip(totalSeconds: number): { h: string; m: string; s: string } {
   const h = Math.floor(totalSeconds / 3600);
@@ -17,25 +18,25 @@ function formatFlip(totalSeconds: number): { h: string; m: string; s: string } {
 
 function FlipUnit({ value, label }: { value: string; label: string }) {
   return (
-    <div className="flex flex-col items-center gap-2">
-      <div className="relative flex gap-1">
+    <div className="flex flex-col items-center gap-1 sm:gap-2">
+      <div className="relative flex gap-0.5 sm:gap-1">
         {value.split("").map((digit, i) => (
           <div
             key={i}
-            className="relative flex h-24 w-16 items-center justify-center overflow-hidden rounded-xl border border-slate-700 bg-gradient-to-b from-slate-800 to-slate-900 shadow-lg sm:h-32 sm:w-20 md:h-40 md:w-28"
+            className="relative flex h-16 w-10 items-center justify-center overflow-hidden rounded-lg border border-slate-700 bg-gradient-to-b from-slate-800 to-slate-900 shadow-lg sm:h-24 sm:w-16 md:h-32 md:w-20 lg:h-40 lg:w-28"
             style={{ boxShadow: "0 8px 24px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.1)" }}
           >
             {/* flip line */}
             <div className="absolute left-0 right-0 top-1/2 h-px bg-black/40" />
-            <div className="absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/60" />
-            <div className="absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/60" style={{ left: "auto", right: "50%" }} />
-            <span className="font-mono text-4xl font-black tracking-wider text-white sm:text-5xl md:text-6xl" style={{ textShadow: "0 2px 8px rgba(0,0,0,0.8)" }}>
+            <div className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/60 sm:h-2 sm:w-2" />
+            <div className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/60 sm:h-2 sm:w-2" style={{ left: "auto", right: "50%" }} />
+            <span className="font-mono text-2xl font-black tracking-wider text-white sm:text-4xl md:text-5xl lg:text-6xl" style={{ textShadow: "0 2px 8px rgba(0,0,0,0.8)" }}>
               {digit}
             </span>
           </div>
         ))}
       </div>
-      <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-faint">{label}</span>
+      <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-ink-faint sm:text-[10px]">{label}</span>
     </div>
   );
 }
@@ -44,31 +45,17 @@ export function PodometerPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: tasks = [] } = useTasks();
   const updateTask = useUpdateTask();
+  const { selectedTaskId, setSelectedTaskId, elapsed, running, start, pause, reset, setElapsed } = usePodometer();
 
   const initialTaskId = searchParams.get("taskId") ?? "";
-  const [selectedId, setSelectedId] = useState(initialTaskId);
-  const [elapsed, setElapsed] = useState(0);
-  const [running, setRunning] = useState(false);
-  const intervalRef = useRef<number | null>(null);
+  const selectedId = selectedTaskId || initialTaskId;
 
   const selectedTask = useMemo(() => tasks.find((t) => t.id === selectedId) ?? null, [tasks, selectedId]);
-  const inProgressTasks = useMemo(() => tasks.filter((t) => t.status === "IN_PROGRESS"), [tasks]);
+  const selectableTasks = useMemo(() => tasks.filter((t) => t.status === "IN_PROGRESS" || t.status === "REVIEW"), [tasks]);
 
   useEffect(() => {
-    if (initialTaskId) setSelectedId(initialTaskId);
-  }, [initialTaskId]);
-
-  useEffect(() => {
-    if (running) {
-      intervalRef.current = window.setInterval(() => setElapsed((e) => e + 1), 1000);
-    } else if (intervalRef.current !== null) {
-      window.clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-    return () => {
-      if (intervalRef.current !== null) window.clearInterval(intervalRef.current);
-    };
-  }, [running]);
+    if (initialTaskId && initialTaskId !== selectedTaskId) setSelectedTaskId(initialTaskId);
+  }, [initialTaskId, selectedTaskId, setSelectedTaskId]);
 
   const { h, m, s } = formatFlip(elapsed);
   const totalHours = selectedTask ? selectedTask.actualHours + elapsed / 3600 : elapsed / 3600;
@@ -77,15 +64,13 @@ export function PodometerPage() {
     if (!selectedTask || elapsed === 0) return;
     const newHours = Math.round((selectedTask.actualHours + elapsed / 3600) * 100) / 100;
     await updateTask.mutateAsync({ id: selectedTask.id, data: { actualHours: newHours } });
-    setElapsed(0);
-    setRunning(false);
+    reset();
   }
 
   function handleTaskChange(id: string) {
-    setSelectedId(id);
+    setSelectedTaskId(id);
     setSearchParams(id ? { taskId: id } : {}, { replace: true });
-    setElapsed(0);
-    setRunning(false);
+    reset();
   }
 
   return (
@@ -106,22 +91,30 @@ export function PodometerPage() {
           onChange={(e) => handleTaskChange(e.target.value)}
         >
           <option value="">— Select a task —</option>
-          {inProgressTasks.length > 0 && (
-            <optgroup label="In Progress">
-              {inProgressTasks.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.title} ({t.actualHours.toFixed(2)}h tracked)
-                </option>
-              ))}
-            </optgroup>
+          {selectableTasks.length === 0 ? (
+            <option disabled>No In Progress or Review tasks — move a task to In Progress or Review first</option>
+          ) : (
+            <>
+              <optgroup label="In Progress">
+                {selectableTasks
+                  .filter((t) => t.status === "IN_PROGRESS")
+                  .map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.title}
+                    </option>
+                  ))}
+              </optgroup>
+              <optgroup label="Review">
+                {selectableTasks
+                  .filter((t) => t.status === "REVIEW")
+                  .map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.title}
+                    </option>
+                  ))}
+              </optgroup>
+            </>
           )}
-          <optgroup label="All tasks">
-            {tasks.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.title} — {t.status} ({t.actualHours.toFixed(2)}h)
-              </option>
-            ))}
-          </optgroup>
         </select>
         {selectedTask && (
           <p className="mt-2 text-center text-xs text-ink-faint">
@@ -134,35 +127,35 @@ export function PodometerPage() {
       </div>
 
       {/* Flip Clock */}
-      <div className="mt-10 flex items-center justify-center gap-2 sm:gap-3">
+      <div className="mt-10 flex flex-nowrap items-center justify-center gap-1 sm:gap-2 md:gap-3">
         <FlipUnit value={h} label="Hours" />
-        <span className="pb-6 font-mono text-3xl font-black text-white/20 sm:text-4xl">:</span>
+        <span className="pb-4 font-mono text-xl font-black text-white/20 sm:pb-6 sm:text-3xl md:text-4xl">:</span>
         <FlipUnit value={m} label="Minutes" />
-        <span className="pb-6 font-mono text-3xl font-black text-white/20 sm:text-4xl">:</span>
+        <span className="pb-4 font-mono text-xl font-black text-white/20 sm:pb-6 sm:text-3xl md:text-4xl">:</span>
         <FlipUnit value={s} label="Seconds" />
       </div>
 
       {/* Controls */}
-      <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+      <div className="mt-8 flex flex-nowrap items-center justify-center gap-1.5 sm:gap-3">
         {!running ? (
-          <Button onClick={() => setRunning(true)} disabled={!selectedTask} className="h-11 gap-2 px-8 text-sm">
-            <Play size={16} /> Start
+          <Button onClick={() => start()} disabled={!selectedTask} className="h-9 gap-1 px-3 text-xs sm:h-11 sm:gap-2 sm:px-8 sm:text-sm">
+            <Play size={14} className="sm:h-4 sm:w-4" /> Start
           </Button>
         ) : (
-          <Button variant="outline" onClick={() => setRunning(false)} className="h-11 gap-2 px-8 text-sm">
-            <Pause size={16} /> Pause
+          <Button variant="outline" onClick={() => pause()} className="h-9 gap-1 px-3 text-xs sm:h-11 sm:gap-2 sm:px-8 sm:text-sm">
+            <Pause size={14} className="sm:h-4 sm:w-4" /> Pause
           </Button>
         )}
-        <Button variant="ghost" onClick={() => { setElapsed(0); setRunning(false); }} disabled={elapsed === 0 && !running} className="h-11 gap-2 px-6 text-sm">
-          <RotateCcw size={16} /> Reset
+        <Button variant="ghost" onClick={() => reset()} disabled={elapsed === 0 && !running} className="h-9 gap-1 px-3 text-xs sm:h-11 sm:gap-2 sm:px-6 sm:text-sm">
+          <RotateCcw size={14} className="sm:h-4 sm:w-4" /> Reset
         </Button>
         <Button
           variant="primary"
           onClick={() => void handleSave()}
           disabled={!selectedTask || elapsed === 0 || updateTask.isPending}
-          className="h-11 gap-2 px-8 text-sm"
+          className="h-9 gap-1 px-3 text-xs sm:h-11 sm:gap-2 sm:px-8 sm:text-sm"
         >
-          <Save size={16} /> {updateTask.isPending ? "Saving…" : "Finish & Save"}
+          <Save size={14} className="sm:h-4 sm:w-4" /> {updateTask.isPending ? "Saving…" : "Finish & Save"}
         </Button>
       </div>
 
