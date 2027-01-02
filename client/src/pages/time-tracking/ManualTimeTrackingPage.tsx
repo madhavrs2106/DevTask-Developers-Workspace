@@ -1,11 +1,11 @@
 import { UseQueryResult } from "@tanstack/react-query";
-import { cn } from "../lib/utils";
-import { Button } from "../components/ui/Button";
-import { Input } from "../components/ui/Input";
-import { Select } from "../components/ui/Select";
-import { Separator } from "../components/ui/Separator";
-import { Label } from "../components/ui/Label";
-import { Card } from "../components/dashboard/StatCard";
+import { cn } from "../../lib/utils";
+import { Button } from "../../components/ui/Button";
+import { Input } from "../../components/ui/Input";
+import { Select } from "../../components/ui/Select";
+import { Separator } from "../../components/ui/Separator";
+import { Label } from "../../components/ui/Label";
+import { Card } from "../../components/dashboard/StatCard";
 import { TrendingUp, TrendingDown } from "lucide-react";
 
 export function ManualTimeTrackingPage() {
